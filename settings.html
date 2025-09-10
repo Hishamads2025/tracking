@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إعدادات تطبيق متابعة الطلاب</title>
+    <!-- Bootstrap 5 CSS من CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <style>
+        .home-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            font-size: 1.5rem;
+            color: #0d6efd;
+        }
+        .settings-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .settings-card {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .settings-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .settings-icon {
+            font-size: 2.5rem;
+            color: #0d6efd;
+            margin-bottom: 15px;
+        }
+        .error-message {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success-message {
+            color: #198754;
+            background-color: #d1e7dd;
+            border-color: #c3e6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .file-upload-area {
+            border: 2px dashed #ced4da;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload-area:hover {
+            border-color: #0d6efd;
+            background-color: #e9ecef;
+        }
+        .file-upload-area.dragover {
+            border-color: #0d6efd;
+            background-color: #e7f3ff;
+        }
+        .file-info {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .preview-table {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .preview-table th, .preview-table td {
+            padding: 8px 12px;
+            vertical-align: middle;
+        }
+        .excel-preview {
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .settings-icon {
+                font-size: 2rem;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+    <!-- زر المنزل -->
+    <a href="index.html" class="home-btn" title="الرئيسية">
+        <i class="bi bi-house-door-fill text-primary"></i>
+    </a>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="text-dark">إعدادات تطبيق متابعة الطلاب</h3>
+        </div>
+
+        <div class="row">
+            <!-- إعدادات البيانات -->
+            <div class="col-md-6 mb-4">
+                <div class="card settings-card">
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <i class="bi bi-database settings-icon"></i>
+                        </div>
+                        <h5 class="card-title text-center mb-4">بيانات الطلاب والدروس</h5>
+                        
+                        <div class="settings-section">
+                            <h6 class="mb-3">تحويل ملف Excel إلى JSON</h6>
+                            <div class="mb-3">
+                                <label class="form-label">اختر نوع الملف:</label>
+                                <select id="fileTypeSelect" class="form-select">
+                                    <option value="students">بيانات الطلاب</option>
+                                    <option value="lessons">بيانات الدروس</option>
+                                </select>
+                            </div>
+                            
+                            <div id="excelFileUpload" class="file-upload-area">
+                                <i class="bi bi-file-earmark-excel text-success" style="font-size: 2rem;"></i>
+                                <p class="mt-2">انقر هنا لتحميل ملف Excel</p>
+                                <p class="text-muted">يجب أن يكون بصيغة .xlsx أو .xls</p>
+                                <input type="file" id="excelFileInput" class="d-none" accept=".xlsx, .xls, .csv">
+                                <div id="excelFileName" class="file-info d-none"></div>
+                            </div>
+                            
+                            <div id="excelPreview" class="excel-preview mt-3">
+                                <h6 class="mb-2">معاينة البيانات:</h6>
+                                <div class="preview-table table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr id="previewHeaders">
+                                                <!-- سيتم ملؤه ديناميكيًا -->
+                                            </tr>
+                                        </thead>
+                                        <tbody id="previewBody">
+                                            <!-- سيتم ملؤه ديناميكيًا -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="d-grid mt-2">
+                                    <button id="convertToJsonBtn" class="btn btn-primary">
+                                        <i class="bi bi-arrow-right me-2"></i> تحويل إلى JSON
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-section">
+                            <h6 class="mb-3">حذف بيانات من JSON</h6>
+                            <div class="mb-3">
+                                <label class="form-label">اختر نوع البيانات:</label>
+                                <select id="deleteTypeSelect" class="form-select">
+                                    <option value="students">بيانات الطلاب</option>
+                                    <option value="lessons">بيانات الدروس</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">حدد المعيار للحذف:</label>
+                                <select id="deleteCriteriaSelect" class="form-select">
+                                    <option value="class">الصف</option>
+                                    <option value="section">الفصل</option>
+                                    <option value="lesson">الدرس</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3" id="classDeleteContainer">
+                                <label class="form-label">اختر الصف:</label>
+                                <select id="classDeleteSelect" class="form-select">
+                                    <option value="0125">الصف الأول</option>
+                                    <option value="0225">الصف الثاني</option>
+                                    <option value="0325">الصف الثالث</option>
+                                    <option value="0430">الصف الرابع</option>
+                                    <option value="0530">الصف الخامس</option>
+                                    <option value="0630">الصف السادس</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3 d-none" id="sectionDeleteContainer">
+                                <label class="form-label">اختر الفصل:</label>
+                                <select id="sectionDeleteSelect" class="form-select">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3 d-none" id="lessonDeleteContainer">
+                                <label class="form-label">اختر الدرس:</label>
+                                <select id="lessonDeleteSelect" class="form-select">
+                                    <!-- سيتم ملؤه ديناميكيًا -->
+                                </select>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button id="deleteDataBtn" class="btn btn-danger">
+                                    <i class="bi bi-trash me-2"></i> حذف البيانات
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="settingsMessage" class="d-none"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- معلومات النظام -->
+            <div class="col-md-6 mb-4">
+                <div class="card settings-card">
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <i class="bi bi-info-circle settings-icon"></i>
+                        </div>
+                        <h5 class="card-title text-center mb-4">معلومات النظام</h5>
+                        
+                        <div class="settings-section">
+                            <h6 class="mb-3">بيانات النظام</h6>
+                            <ul class="list-group">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    إصدار النظام
+                                    <span class="badge bg-primary rounded-pill">1.0.0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    حالة اتصال البيانات
+                                    <span id="dataStatus" class="badge bg-success rounded-pill">متصل</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    عدد السجلات المحفوظة
+                                    <span id="savedRecordsCount" class="badge bg-info rounded-pill">0</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    آخر تحديث للبيانات
+                                    <span id="lastDataUpdate" class="badge bg-secondary rounded-pill">لم يتم التحديث بعد</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="settings-section">
+                            <h6 class="mb-3">البيانات الحالية</h6>
+                            <div class="accordion" id="currentDataAccordion">
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="headingStudents">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStudents" aria-expanded="false" aria-controls="collapseStudents">
+                                            بيانات الطلاب
+                                        </button>
+                                    </h2>
+                                    <div id="collapseStudents" class="accordion-collapse collapse" aria-labelledby="headingStudents" data-bs-parent="#currentDataAccordion">
+                                        <div class="accordion-body" id="studentsDataPreview">
+                                            <div class="text-center py-3">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">جارٍ التحميل...</span>
+                                                </div>
+                                                <p class="mt-2">جارٍ تحميل بيانات الطلاب...</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="headingLessons">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLessons" aria-expanded="false" aria-controls="collapseLessons">
+                                            بيانات الدروس
+                                        </button>
+                                    </h2>
+                                    <div id="collapseLessons" class="accordion-collapse collapse" aria-labelledby="headingLessons" data-bs-parent="#currentDataAccordion">
+                                        <div class="accordion-body" id="lessonsDataPreview">
+                                            <div class="text-center py-3">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">جارٍ التحميل...</span>
+                                                </div>
+                                                <p class="mt-2">جارٍ تحميل بيانات الدروس...</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid mt-3">
+                            <button id="resetDataBtn" class="btn btn-outline-danger">
+                                <i class="bi bi-arrow-counterclockwise me-2"></i> إعادة تعيين البيانات
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JavaScript من CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- مكتبة SheetJS لتحويل Excel إلى JSON -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحميل معلومات النظام
+            loadSystemInfo();
+            
+            // تحميل عرض البيانات
+            loadCurrentDataPreview();
+            
+            // إعداد مناطق تحميل الملفات
+            setupFileUploadAreas();
+            
+            // إعداد معالجات الأحداث
+            setupEventHandlers();
+            
+            // تحميل دروس لحذفها
+            loadLessonsForDelete();
+        });
+        
+        // تحميل معلومات النظام
+        function loadSystemInfo() {
+            // تحميل عدد السجلات المحفوظة
+            const savedNotes = JSON.parse(localStorage.getItem('followup_notes') || '[]');
+            document.getElementById('savedRecordsCount').textContent = savedNotes.length;
+            
+            // تحميل وقت آخر تحديث
+            const lastUpdate = localStorage.getItem('data_last_update');
+            if (lastUpdate) {
+                document.getElementById('lastDataUpdate').textContent = new Date(lastUpdate).toLocaleString();
+            } else {
+                document.getElementById('lastDataUpdate').textContent = "لم يتم التحديث بعد";
+            }
+        }
+        
+        // تحميل عرض البيانات الحالية
+        function loadCurrentDataPreview() {
+            // تحميل بيانات الطلاب
+            loadStudentsDataPreview();
+            
+            // تحميل بيانات الدروس
+            loadLessonsDataPreview();
+        }
+        
+        // تحميل عرض بيانات الطلاب
+        function loadStudentsDataPreview() {
+            const studentsPreview = document.getElementById('studentsDataPreview');
+            studentsPreview.innerHTML = `
+                <div class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">جارٍ التحميل...</span>
+                    </div>
+                    <p class="mt-2">جارٍ تحميل بيانات الطلاب...</p>
+                </div>
+            `;
+            
+            try {
+                // محاولة تحميل بيانات الطلاب من المجلد data
+                fetch('data/students_data.json')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`فشل تحميل بيانات الطلاب: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        // عرض معلومات مختصرة عن بيانات الطلاب
+                        const totalStudents = data.students ? data.students.length : 0;
+                        const totalClasses = data.classes ? Object.keys(data.classes).length : 0;
+                        
+                        let previewHTML = `
+                            <p><strong>إجمالي الطلاب:</strong> ${totalStudents}</p>
+                            <p><strong>إجمالي الصفوف:</strong> ${totalClasses}</p>
+                            <p><strong>أكواد الصفوف:</strong> ${Object.keys(data.classes || {}).join(', ')}</p>
+                        `;
+                        
+                        // إضافة مثال لبيانات طالب
+                        if (data.students && data.students.length > 0) {
+                            previewHTML += `
+                                <div class="mt-3 p-2 bg-light rounded">
+                                    <h6 class="mb-2">مثال على بيانات طالب:</h6>
+                                    <p><strong>الاسم:</strong> ${data.students[0].name}</p>
+                                    <p><strong>رقم الطالب:</strong> ${data.students[0].student_id}</p>
+                                    <p><strong>الصف:</strong> ${data.students[0].class_code}</p>
+                                    <p><strong>الفصل:</strong> ${data.students[0].section}</p>
+                                </div>
+                            `;
+                        }
+                        
+                        studentsPreview.innerHTML = previewHTML;
+                    })
+                    .catch(error => {
+                        console.error("خطأ في تحميل بيانات الطلاب:", error);
+                        studentsPreview.innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                فشل تحميل بيانات الطلاب: ${error.message}
+                            </div>
+                            <p>تأكد من وجود ملف students_data.json في المجلد الصحيح (data/)</p>
+                        `;
+                    });
+            } catch (error) {
+                console.error("خطأ في تحميل بيانات الطلاب:", error);
+                studentsPreview.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        فشل تحميل بيانات الطلاب: ${error.message}
+                    </div>
+                    <p>تأكد من وجود ملف students_data.json في المجلد الصحيح (data/)</p>
+                `;
+            }
+        }
+        
+        // تحميل عرض بيانات الدروس
+        function loadLessonsDataPreview() {
+            const lessonsPreview = document.getElementById('lessonsDataPreview');
+            lessonsPreview.innerHTML = `
+                <div class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">جارٍ التحميل...</span>
+                    </div>
+                    <p class="mt-2">جارٍ تحميل بيانات الدروس...</p>
+                </div>
+            `;
+            
+            try {
+                // محاولة تحميل بيانات الدروس من المجلد data
+                fetch('data/lessons_data.json')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`فشل تحميل بيانات الدروس: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        // عرض معلومات مختصرة عن بيانات الدروس
+                        const totalLessons = data.lessons ? data.lessons.length : 0;
+                        const classes = new Set();
+                        if (data.lessons) {
+                            data.lessons.forEach(lesson => classes.add(lesson.class_code));
+                        }
+                        
+                        let previewHTML = `
+                            <p><strong>إجمالي الدروس:</strong> ${totalLessons}</p>
+                            <p><strong>إجمالي الصفوف:</strong> ${classes.size}</p>
+                            <p><strong>أكواد الصفوف:</strong> ${Array.from(classes).join(', ')}</p>
+                        `;
+                        
+                        // إضافة مثال لبيانات درس
+                        if (data.lessons && data.lessons.length > 0) {
+                            previewHTML += `
+                                <div class="mt-3 p-2 bg-light rounded">
+                                    <h6 class="mb-2">مثال على بيانات درس:</h6>
+                                    <p><strong>الدرس:</strong> ${data.lessons[0].lesson_name}</p>
+                                    <p><strong>الصف:</strong> ${data.lessons[0].class_code}</p>
+                                </div>
+                            `;
+                        }
+                        
+                        lessonsPreview.innerHTML = previewHTML;
+                    })
+                    .catch(error => {
+                        console.error("خطأ في تحميل بيانات الدروس:", error);
+                        lessonsPreview.innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                فشل تحميل بيانات الدروس: ${error.message}
+                            </div>
+                            <p>تأكد من وجود ملف lessons_data.json في المجلد الصحيح (data/)</p>
+                        `;
+                    });
+            } catch (error) {
+                console.error("خطأ في تحميل بيانات الدروس:", error);
+                lessonsPreview.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        فشل تحميل بيانات الدروس: ${error.message}
+                    </div>
+                    <p>تأكد من وجود ملف lessons_data.json في المجلد الصحيح (data/)</p>
+                `;
+            }
+        }
+        
+        // إعداد مناطق تحميل الملفات
+        function setupFileUploadAreas() {
+            const excelFileUpload = document.getElementById('excelFileUpload');
+            const excelFileInput = document.getElementById('excelFileInput');
+            
+            // معالجة النقر على منطقة تحميل ملف Excel
+            excelFileUpload.addEventListener('click', function() {
+                excelFileInput.click();
+            });
+            
+            // معالجة تغيير الملف المختار
+            excelFileInput.addEventListener('change', function() {
+                if (this.files.length > 0) {
+                    const fileName = this.files[0].name;
+                    document.getElementById('excelFileName').textContent = `الملف المختار: ${fileName}`;
+                    document.getElementById('excelFileName').classList.remove('d-none');
+                    
+                    // عرض معاينة ملف Excel
+                    previewExcelFile(this.files[0]);
+                }
+            });
+            
+            // معالجة سحب وإفلات الملف
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                excelFileUpload.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                excelFileUpload.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                excelFileUpload.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function highlight() {
+                excelFileUpload.classList.add('dragover');
+            }
+            
+            function unhighlight() {
+                excelFileUpload.classList.remove('dragover');
+            }
+            
+            // معالجة إفلات الملف
+            excelFileUpload.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                if (files.length > 0) {
+                    excelFileInput.files = files;
+                    const fileName = files[0].name;
+                    document.getElementById('excelFileName').textContent = `الملف المختار: ${fileName}`;
+                    document.getElementById('excelFileName').classList.remove('d-none');
+                    
+                    // عرض معاينة ملف Excel
+                    previewExcelFile(files[0]);
+                }
+            }
+        }
+        
+        // عرض معاينة ملف Excel
+        function previewExcelFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    // قراءة ملف Excel باستخدام SheetJS
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // افتراض أن الورقة الأولى هي التي تحتوي على البيانات
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    // تحويل الورقة إلى JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    if (jsonData.length === 0) {
+                        showMessage('خطأ', 'الملف فارغ أو لا يحتوي على بيانات', 'error');
+                        return;
+                    }
+                    
+                    // عرض المعاينة
+                    const headers = jsonData[0];
+                    const rows = jsonData.slice(1, 6); // عرض أول 5 صفوف فقط
+                    
+                    // ملء عناوين الجدول
+                    const headersRow = document.getElementById('previewHeaders');
+                    headersRow.innerHTML = '';
+                    headers.forEach(header => {
+                        const th = document.createElement('th');
+                        th.textContent = header;
+                        headersRow.appendChild(th);
+                    });
+                    
+                    // ملء صفوف الجدول
+                    const body = document.getElementById('previewBody');
+                    body.innerHTML = '';
+                    
+                    rows.forEach(row => {
+                        const tr = document.createElement('tr');
+                        row.forEach(cell => {
+                            const td = document.createElement('td');
+                            td.textContent = cell;
+                            tr.appendChild(td);
+                        });
+                        body.appendChild(tr);
+                    });
+                    
+                    // عرض منطقة المعاينة
+                    document.getElementById('excelPreview').style.display = 'block';
+                    
+                    showMessage('نجاح', 'تم تحميل الملف بنجاح. يمكنك الآن تحويله إلى JSON.', 'success');
+                } catch (error) {
+                    console.error("خطأ في قراءة ملف Excel:", error);
+                    showMessage('خطأ', `فشل في قراءة ملف Excel: ${error.message}`, 'error');
+                }
+            };
+            
+            reader.onerror = function(error) {
+                console.error("خطأ في قراءة الملف:", error);
+                showMessage('خطأ', 'فشل في قراءة الملف. تأكد من أنه ملف Excel صالح.', 'error');
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // إعداد معالجات الأحداث
+        function setupEventHandlers() {
+            // معالجة تحويل Excel إلى JSON
+            document.getElementById('convertToJsonBtn').addEventListener('click', convertExcelToJson);
+            
+            // معالجة تغيير نوع الملف
+            document.getElementById('fileTypeSelect').addEventListener('change', function() {
+                const fileType = this.value;
+                if (fileType === 'lessons') {
+                    document.getElementById('sectionDeleteContainer').classList.add('d-none');
+                    document.getElementById('lessonDeleteContainer').classList.remove('d-none');
+                } else {
+                    document.getElementById('sectionDeleteContainer').classList.remove('d-none');
+                    document.getElementById('lessonDeleteContainer').classList.add('d-none');
+                }
+            });
+            
+            // معالجة تغيير معيار الحذف
+            document.getElementById('deleteCriteriaSelect').addEventListener('change', function() {
+                const criteria = this.value;
+                if (criteria === 'class') {
+                    document.getElementById('classDeleteContainer').classList.remove('d-none');
+                    document.getElementById('sectionDeleteContainer').classList.add('d-none');
+                    document.getElementById('lessonDeleteContainer').classList.add('d-none');
+                } else if (criteria === 'section') {
+                    document.getElementById('classDeleteContainer').classList.add('d-none');
+                    document.getElementById('sectionDeleteContainer').classList.remove('d-none');
+                    document.getElementById('lessonDeleteContainer').classList.add('d-none');
+                } else if (criteria === 'lesson') {
+                    document.getElementById('classDeleteContainer').classList.add('d-none');
+                    document.getElementById('sectionDeleteContainer').classList.add('d-none');
+                    document.getElementById('lessonDeleteContainer').classList.remove('d-none');
+                }
+            });
+            
+            // معالجة حذف البيانات
+            document.getElementById('deleteDataBtn').addEventListener('click', deleteData);
+            
+            // معالجة إعادة تعيين البيانات
+            document.getElementById('resetDataBtn').addEventListener('click', resetData);
+        }
+        
+        // تحويل Excel إلى JSON
+        function convertExcelToJson() {
+            const excelFileInput = document.getElementById('excelFileInput');
+            const fileType = document.getElementById('fileTypeSelect').value;
+            
+            if (excelFileInput.files.length === 0) {
+                showMessage('خطأ', 'يرجى اختيار ملف Excel أولاً', 'error');
+                return;
+            }
+            
+            const file = excelFileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    // قراءة ملف Excel باستخدام SheetJS
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // افتراض أن الورقة الأولى هي التي تحتوي على البيانات
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    // تحويل الورقة إلى JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (jsonData.length === 0) {
+                        showMessage('خطأ', 'الملف فارغ أو لا يحتوي على بيانات', 'error');
+                        return;
+                    }
+                    
+                    // تحويل البيانات إلى التنسيق المطلوب
+                    let finalData;
+                    if (fileType === 'students') {
+                        finalData = convertToStudentsJson(jsonData);
+                    } else {
+                        finalData = convertToLessonsJson(jsonData);
+                    }
+                    
+                    // حفظ البيانات في المتصفح مؤقتًا
+                    if (fileType === 'students') {
+                        localStorage.setItem('temp_students_data', JSON.stringify(finalData));
+                    } else {
+                        localStorage.setItem('temp_lessons_data', JSON.stringify(finalData));
+                    }
+                    
+                    // حفظ البيانات في ملف JSON
+                    saveJsonData(fileType, finalData);
+                } catch (error) {
+                    console.error("خطأ في تحويل Excel إلى JSON:", error);
+                    showMessage('خطأ', `فشل في تحويل Excel إلى JSON: ${error.message}`, 'error');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // تحويل بيانات الطلاب إلى التنسيق المطلوب
+        function convertToStudentsJson(excelData) {
+            const students = [];
+            const classes = {};
+            
+            excelData.forEach(row => {
+                // التأكد من وجود الحقول المطلوبة
+                if (row['رقم الطالب'] && row['اسم الطالب'] && row['رقم الصف'] && row['الفصل']) {
+                    // التأكد من أن رقم الصف يحتوي على 4 أرقام (إضافة صفر في البداية إذا لزم)
+                    let classCode = row['رقم الصف'].toString();
+                    if (classCode.length < 4) {
+                        classCode = classCode.padStart(4, '0');
+                    }
+                    
+                    students.push({
+                        student_id: row['رقم الطالب'].toString(),
+                        name: row['اسم الطالب'],
+                        class_code: classCode,
+                        section: parseInt(row['الفصل']),
+                        phone: row['الجوال'] ? row['الجوال'].toString() : ''
+                    });
+                    
+                    // تحديث إحصائيات الصفوف
+                    if (!classes[classCode]) {
+                        classes[classCode] = 0;
+                    }
+                    classes[classCode]++;
+                }
+            });
+            
+            return {
+                students: students,
+                classes: classes,
+                total_students: students.length
+            };
+        }
+        
+        // تحويل بيانات الدروس إلى التنسيق المطلوب
+        function convertToLessonsJson(excelData) {
+            const lessons = [];
+            
+            excelData.forEach(row => {
+                // التأكد من وجود الحقول المطلوبة
+                if (row['الدرس'] && row['الصف']) {
+                    // التأكد من أن رقم الصف يحتوي على 4 أرقام (إضافة صفر في البداية إذا لزم)
+                    let classCode = row['الصف'].toString();
+                    if (classCode.length < 4) {
+                        classCode = classCode.padStart(4, '0');
+                    }
+                    
+                    lessons.push({
+                        class_code: classCode,
+                        lesson_name: row['الدرس']
+                    });
+                }
+            });
+            
+            return {
+                lessons: lessons,
+                total_lessons: lessons.length
+            };
+        }
+        
+        // حفظ البيانات في ملف JSON
+        function saveJsonData(fileType, data) {
+            try {
+                // تحويل البيانات إلى نص JSON
+                const jsonData = JSON.stringify(data, null, 2);
+                
+                // إنشاء كائن Blob للبيانات
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                
+                // إنشاء رابط لتنزيل الملف
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileType === 'students' ? 'students_data.json' : 'lessons_data.json';
+                
+                // إضافة الرابط إلى الصفحة وتنزيل الملف
+                document.body.appendChild(a);
+                a.click();
+                
+                // إزالة الرابط وتحرير الذاكرة
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // تحديث بيانات النظام
+                localStorage.setItem('data_last_update', new Date().toISOString());
+                
+                // إعادة تحميل عرض البيانات
+                loadCurrentDataPreview();
+                
+                showMessage('نجاح', 'تم تحويل الملف إلى JSON وحفظه بنجاح!', 'success');
+            } catch (error) {
+                console.error("خطأ في حفظ ملف JSON:", error);
+                showMessage('خطأ', `فشل في حفظ ملف JSON: ${error.message}`, 'error');
+            }
+        }
+        
+        // تحميل دروس لحذفها
+        function loadLessonsForDelete() {
+            try {
+                // محاولة تحميل بيانات الدروس من المجلد data
+                fetch('data/lessons_data.json')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`فشل تحميل بيانات الدروس: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        const lessonSelect = document.getElementById('lessonDeleteSelect');
+                        lessonSelect.innerHTML = '';
+                        
+                        // ملء قائمة الدروس
+                        data.lessons.forEach(lesson => {
+                            const option = document.createElement('option');
+                            option.value = lesson.lesson_name;
+                            option.textContent = lesson.lesson_name;
+                            lessonSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error("خطأ في تحميل دروس لحذفها:", error);
+                    });
+            } catch (error) {
+                console.error("خطأ في تحميل دروس لحذفها:", error);
+            }
+        }
+        
+        // حذف البيانات
+        function deleteData() {
+            const deleteType = document.getElementById('deleteTypeSelect').value;
+            const deleteCriteria = document.getElementById('deleteCriteriaSelect').value;
+            let criteriaValue;
+            
+            if (deleteCriteria === 'class') {
+                criteriaValue = document.getElementById('classDeleteSelect').value;
+            } else if (deleteCriteria === 'section') {
+                criteriaValue = document.getElementById('sectionDeleteSelect').value;
+            } else if (deleteCriteria === 'lesson') {
+                criteriaValue = document.getElementById('lessonDeleteSelect').value;
+            }
+            
+            if (!criteriaValue) {
+                showMessage('خطأ', 'يرجى اختيار معيار الحذف أولاً', 'error');
+                return;
+            }
+            
+            if (confirm(`هل أنت متأكد من حذف البيانات حسب ${deleteCriteria === 'class' ? 'الصف' : deleteCriteria === 'section' ? 'الفصل' : 'الدرس'}: ${criteriaValue}؟`)) {
+                try {
+                    // تحديد المسار الصحيح للملف بناءً على نوع البيانات
+                    const filePath = deleteType === 'students' ? 'data/students_data.json' : 'data/lessons_data.json';
+                    
+                    // جلب البيانات الحالية
+                    fetch(filePath)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error(`فشل تحميل ملف البيانات: ${response.status}`);
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            let newData;
+                            
+                            if (deleteType === 'students') {
+                                // حذف بيانات الطلاب بناءً على المعيار المحدد
+                                if (deleteCriteria === 'class') {
+                                    newData = {
+                                        students: data.students.filter(student => student.class_code !== criteriaValue),
+                                        classes: {}
+                                    };
+                                    
+                                    // إعادة حساب إحصائيات الصفوف
+                                    newData.students.forEach(student => {
+                                        if (!newData.classes[student.class_code]) {
+                                            newData.classes[student.class_code] = 0;
+                                        }
+                                        newData.classes[student.class_code]++;
+                                    });
+                                    
+                                    newData.total_students = newData.students.length;
+                                } else if (deleteCriteria === 'section') {
+                                    newData = {
+                                        students: data.students.filter(student => student.section.toString() !== criteriaValue),
+                                        classes: data.classes,
+                                        total_students: data.students.filter(student => student.section.toString() !== criteriaValue).length
+                                    };
+                                }
+                            } else {
+                                // حذف بيانات الدروس
+                                if (deleteCriteria === 'class') {
+                                    newData = {
+                                        lessons: data.lessons.filter(lesson => lesson.class_code !== criteriaValue),
+                                        total_lessons: data.lessons.filter(lesson => lesson.class_code !== criteriaValue).length
+                                    };
+                                } else if (deleteCriteria === 'lesson') {
+                                    newData = {
+                                        lessons: data.lessons.filter(lesson => lesson.lesson_name !== criteriaValue),
+                                        total_lessons: data.lessons.filter(lesson => lesson.lesson_name !== criteriaValue).length
+                                    };
+                                }
+                            }
+                            
+                            // حفظ البيانات الجديدة
+                            saveJsonData(deleteType, newData);
+                            
+                            // تحديث واجهة المستخدم
+                            loadCurrentDataPreview();
+                            
+                            showMessage('نجاح', 'تم حذف البيانات بنجاح!', 'success');
+                        })
+                        .catch(error => {
+                            console.error("خطأ في حذف البيانات:", error);
+                            showMessage('خطأ', `فشل في حذف البيانات: ${error.message}`, 'error');
+                        });
+                } catch (error) {
+                    console.error("خطأ في حذف البيانات:", error);
+                    showMessage('خطأ', `فشل في حذف البيانات: ${error.message}`, 'error');
+                }
+            }
+        }
+        
+        // إعادة تعيين البيانات
+        function resetData() {
+            if (confirm("هل أنت متأكد من إعادة تعيين جميع البيانات؟ سيتم فقدان جميع التغييرات!")) {
+                try {
+                    // إعادة تعيين بيانات الطلاب الافتراضية
+                    const defaultStudentsData = {
+                        "students": [
+                            {
+                                "student_id": "1181199991",
+                                "name": "فراس بن راشد بن فهيد الشمري",
+                                "class_code": "0430",
+                                "section": 2,
+                                "phone": "966509993969"
+                            },
+                            {
+                                "student_id": "1176192480",
+                                "name": "ليث بن فالح بن فدان الشمري",
+                                "class_code": "0430",
+                                "section": 2,
+                                "phone": "966535509753"
+                            }
+                        ],
+                        "classes": {
+                            "0125": 0,
+                            "0225": 0,
+                            "0325": 0,
+                            "0430": 2,
+                            "0530": 0,
+                            "0630": 0
+                        },
+                        "total_students": 2
+                    };
+                    
+                    // إعادة تعيين بيانات الدروس الافتراضية
+                    const defaultLessonsData = {
+                        "lessons": [
+                            {
+                                "class_code": "0125",
+                                "lesson_name": "الألوان ممتعة"
+                            },
+                            {
+                                "class_code": "0430",
+                                "lesson_name": "مبادئ التكوين الفني"
+                            }
+                        ],
+                        "total_lessons": 2
+                    };
+                    
+                    // حفظ بيانات الطلاب الافتراضية
+                    saveJsonData('students', defaultStudentsData);
+                    
+                    // حفظ بيانات الدروس الافتراضية
+                    saveJsonData('lessons', defaultLessonsData);
+                    
+                    // تحديث واجهة المستخدم
+                    loadCurrentDataPreview();
+                    
+                    showMessage('نجاح', 'تمت إعادة تعيين البيانات بنجاح!', 'success');
+                } catch (error) {
+                    console.error("خطأ في إعادة تعيين البيانات:", error);
+                    showMessage('خطأ', `فشل في إعادة تعيين البيانات: ${error.message}`, 'error');
+                }
+            }
+        }
+        
+        // عرض رسالة للمستخدم
+        function showMessage(title, message, type) {
+            const messageDiv = document.getElementById('settingsMessage');
+            messageDiv.className = 'alert alert-' + (type === 'success' ? 'success' : 'danger') + ' mt-3';
+            messageDiv.textContent = message;
+            messageDiv.classList.remove('d-none');
+            
+            // إخفاء الرسالة بعد 5 ثوانٍ
+            setTimeout(() => {
+                messageDiv.classList.add('d-none');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

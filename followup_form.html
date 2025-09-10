@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة سجل متابعة</title>
+    <!-- Bootstrap 5 CSS من CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <style>
+        .home-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            font-size: 1.5rem;
+            color: #0d6efd;
+        }
+        .table th, .table td {
+            vertical-align: middle;
+        }
+        .table-container {
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        .table > thead > tr {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #f8f9fa;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .student-row {
+            transition: all 0.2s ease;
+            background-color: #fff;
+        }
+        .student-row.active {
+            background-color: #e9f7fe !important;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .form-check {
+            margin-bottom: 5px;
+        }
+        .other-input {
+            margin-top: 5px;
+            width: 100%;
+        }
+        .btn-save {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            font-size: 1.2rem;
+            padding: 15px 30px;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .error-message {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .dropdown-container {
+            position: relative;
+            width: 100%;
+        }
+        .dropdown-btn {
+            width: 100%;
+            text-align: right;
+            padding: 6px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            background-color: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: #fff;
+            min-width: 100%;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.175);
+            z-index: 100;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .dropdown-content.show {
+            display: block;
+        }
+        .dropdown-item {
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        .dropdown-item.selected {
+            background-color: #e9f2ff;
+            font-weight: bold;
+        }
+        .dropdown-header {
+            padding: 8px 12px;
+            font-weight: bold;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+        .selected-notes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .note-item {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+        .note-positive {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .note-negative {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .note-tag {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            margin: 2px;
+        }
+        .note-tag.removeable {
+            cursor: pointer;
+        }
+        .note-tag.removeable:hover {
+            opacity: 0.8;
+        }
+        .remove-tag {
+            margin-right: 4px;
+            cursor: pointer;
+        }
+        @media (max-width: 768px) {
+            .btn-save {
+                bottom: 10px;
+                right: 10px;
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+    <!-- زر المنزل -->
+    <a href="index.html" class="home-btn" title="الرئيسية">
+        <i class="bi bi-house-door-fill text-primary"></i>
+    </a>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="text-dark">إضافة سجل متابعة جديد</h3>
+        </div>
+
+        <!-- نموذج التصفية -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">الصف</label>
+                        <select id="classSelect" class="form-select form-select-sm" onchange="loadLessons(); updateSections()">
+                            <option value="">اختر الصف</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">الفصل</label>
+                        <select id="sectionSelect" class="form-select form-select-sm">
+                            <option value="">اختر الفصل</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">الدرس</label>
+                        <select id="lessonSelect" class="form-select form-select-sm">
+                            <option value="">اختر الدرس</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">الحصة</label>
+                        <select id="periodSelect" class="form-select form-select-sm">
+                            <option value="">اختر الحصة</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">التاريخ</label>
+                        <input type="date" id="dateSelect" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-primary btn-sm" onclick="loadStudents()">
+                        <i class="bi bi-search me-1"></i> عرض الطلاب
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- جدول الطلاب -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-0">
+                <div class="table-responsive table-container" id="studentsTableContainer">
+                    <div id="loadingIndicator" class="loading d-none">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">جارٍ التحميل...</span>
+                        </div>
+                        <p>جارٍ تحميل بيانات الطلاب...</p>
+                    </div>
+                    <div id="errorMessage" class="error-message d-none"></div>
+                    <table class="table table-striped mb-0" id="studentsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center">الرقم</th>
+                                <th class="text-center">اسم الطالب</th>
+                                <th class="text-center">ملاحظات إيجابية</th>
+                                <th class="text-center">ملاحظات سلبية</th>
+                                <th class="text-center">ملاحظات أخرى</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- زر الحفظ -->
+        <div class="d-flex justify-content-center">
+            <button class="btn btn-success btn-lg px-5 py-2 shadow-sm" onclick="saveAllNotes()">
+                <i class="bi bi-save me-2"></i> حفظ جميع الملاحظات
+            </button>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JavaScript من CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // خريطة لعرض أسماء الصفوف بشكل صحيح
+        const classNamesMap = {
+            "0125": "الصف الأول",
+            "0225": "الصف الثاني",
+            "0325": "الصف الثالث",
+            "0430": "الصف الرابع",
+            "0530": "الصف الخامس",
+            "0630": "الصف السادس"
+        };
+
+        // عرض رسالة خطأ
+        function showError(message) {
+            const errorElement = document.getElementById("errorMessage");
+            const loadingElement = document.getElementById("loadingIndicator");
+            const tableElement = document.getElementById("studentsTable");
+            
+            if (errorElement) {
+                errorElement.textContent = message;
+                errorElement.classList.remove("d-none");
+            }
+            
+            if (loadingElement) {
+                loadingElement.classList.add("d-none");
+            }
+            
+            if (tableElement) {
+                tableElement.style.display = "none";
+            }
+            
+            console.error("خطأ: " + message);
+        }
+
+        // إخفاء رسالة الخطأ
+        function hideError() {
+            const errorElement = document.getElementById("errorMessage");
+            const loadingElement = document.getElementById("loadingIndicator");
+            const tableElement = document.getElementById("studentsTable");
+            
+            if (errorElement) {
+                errorElement.classList.add("d-none");
+            }
+            
+            if (loadingElement) {
+                loadingElement.classList.add("d-none");
+            }
+            
+            if (tableElement) {
+                tableElement.style.display = "table";
+            }
+        }
+        
+        // جلب أكواد الصفوف المتاحة (التي يتوفر لها دروس)
+        async function getAvailableClassCodes() {
+            try {
+                const response = await fetch('data/lessons_data.json');
+                if (!response.ok) {
+                    throw new Error(`فشل تحميل بيانات الدروس: ${response.status} - ${response.statusText}`);
+                }
+                
+                const lessonsData = await response.json();
+                
+                // جمع جميع أكواد الصفوف الفريدة من الدروس
+                const classCodes = new Set();
+                lessonsData.lessons.forEach(lesson => {
+                    classCodes.add(lesson.class_code);
+                });
+                
+                return Array.from(classCodes);
+            } catch (error) {
+                console.error("خطأ في جلب أكواد الصفوف:", error);
+                return [];
+            }
+        }
+
+        // تحديث قائمة الصفوف من ملف JSON
+        async function updateClassSelect() {
+            try {
+                // الحصول على أكواد الصفوف المتاحة
+                const availableClassCodes = await getAvailableClassCodes();
+                
+                // تحميل ملف JSON للطلاب
+                const response = await fetch('data/students_data.json');
+                if (!response.ok) {
+                    throw new Error(`فشل في تحميل بيانات الطلاب: ${response.status} - ${response.statusText}`);
+                }
+                
+                const studentsData = await response.json();
+                console.log("تم تحميل بيانات الطلاب بنجاح", studentsData);
+                
+                // التأكد من وجود خاصية classes
+                if (!studentsData.classes || typeof studentsData.classes !== 'object') {
+                    throw new Error('بيانات الصفوف غير صحيحة في ملف JSON');
+                }
+                
+                // استخراج الصفوف من البيانات (كما هي في الملف)
+                const classCodes = Object.keys(studentsData.classes);
+                console.log("أكواد الصفوف المكتشفة:", classCodes);
+                
+                // تصفية الصفوف لعرض الصفوف التي يتوفر لها دروس فقط
+                const filteredClassCodes = classCodes.filter(code => availableClassCodes.includes(code));
+                console.log("أكواد الصفوف المتاحة مع الدروس:", filteredClassCodes);
+                
+                const classSelect = document.getElementById("classSelect");
+                if (!classSelect) return;
+
+                classSelect.innerHTML = '<option value="">اختر الصف</option>';
+                
+                filteredClassCodes.forEach(code => {
+                    const optionElement = document.createElement("option");
+                    optionElement.value = code;
+                    optionElement.innerText = classNamesMap[code] || code;
+                    classSelect.appendChild(optionElement);
+                });
+                
+                // التحقق إذا كانت القائمة فارغة
+                if (classSelect.options.length <= 1) {
+                    throw new Error('لم يتم العثور على أي صفوف مع دروس في ملفات البيانات');
+                }
+            } catch (error) {
+                console.error("خطأ في تحديث الصفوف:", error);
+                showError(`حدث خطأ في تحميل بيانات الصفوف: ${error.message}`);
+            }
+        }
+
+        // تحديث قائمة الفصول حسب الصف
+        async function updateSections() {
+            try {
+                const classCode = document.getElementById("classSelect")?.value;
+                const sectionSelect = document.getElementById("sectionSelect");
+                if (!sectionSelect) return;
+
+                sectionSelect.innerHTML = '<option value="">اختر الفصل</option>';
+                if (!classCode) return;
+
+                // تحميل ملف JSON للطلاب
+                const response = await fetch('data/students_data.json');
+                if (!response.ok) {
+                    throw new Error(`فشل في تحميل بيانات الطلاب: ${response.status} - ${response.statusText}`);
+                }
+                
+                const studentsData = await response.json();
+                console.log("بيانات الطلاب للفصول:", studentsData);
+                
+                // جمع الفصول المتاحة لهذا الصف
+                const sections = new Set();
+                studentsData.students.forEach(student => {
+                    if (student.class_code === classCode) {
+                        sections.add(student.section);
+                    }
+                });
+                
+                console.log(`الفصول المكتشفة لـ ${classCode}:`, Array.from(sections));
+                
+                // تحويل المجموعة إلى مصفوفة وفرزها
+                const sectionsArray = Array.from(sections).sort((a, b) => a - b);
+                
+                if (sectionsArray.length === 0) {
+                    throw new Error(`لم يتم العثور على أي فصول لصف ${classCode}`);
+                }
+                
+                sectionsArray.forEach(sec => {
+                    const option = document.createElement("option");
+                    option.value = sec;
+                    option.innerText = sec;
+                    sectionSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error("خطأ في تحديث الفصول:", error);
+                showError(`حدث خطأ في تحميل بيانات الفصول: ${error.message}`);
+            }
+        }
+
+        // جلب الدروس حسب الصف من ملف JSON
+        async function loadLessons() {
+            try {
+                const classCode = document.getElementById("classSelect")?.value;
+                if (!classCode) return;
+
+                const select = document.getElementById("lessonSelect");
+                if (!select) return;
+
+                select.innerHTML = '<option value="">اختر الدرس</option>';
+                
+                // تحميل ملف JSON للدروس
+                const response = await fetch('data/lessons_data.json');
+                if (!response.ok) {
+                    throw new Error(`فشل في تحميل بيانات الدروس: ${response.status} - ${response.statusText}`);
+                }
+                
+                const lessonsData = await response.json();
+                console.log("بيانات الدروس:", lessonsData);
+                
+                // التأكد من وجود خاصية lessons
+                if (!lessonsData.lessons || !Array.isArray(lessonsData.lessons)) {
+                    throw new Error('بيانات الدروس غير صحيحة في ملف JSON');
+                }
+                
+                // فلترة الدروس حسب الصف (كما هو في الملف)
+                const filteredLessons = lessonsData.lessons.filter(lesson => 
+                    lesson.class_code === classCode
+                );
+                
+                console.log(`الدروس المكتشفة لـ ${classCode}:`, filteredLessons);
+                
+                if (filteredLessons.length === 0) {
+                    const option = document.createElement("option");
+                    option.value = "";
+                    option.innerText = "لا توجد دروس لهذا الصف";
+                    option.disabled = true;
+                    select.appendChild(option);
+                } else {
+                    filteredLessons.forEach(lesson => {
+                        const option = document.createElement("option");
+                        option.value = lesson.lesson_name;
+                        option.innerText = lesson.lesson_name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error("خطأ في تحميل الدروس:", error);
+                showError(`حدث خطأ في تحميل بيانات الدروس: ${error.message}`);
+            }
+        }
+
+        // جلب الطلاب حسب الصف والفصل من ملف JSON
+        async function loadStudents() {
+            try {
+                const classCode = document.getElementById("classSelect")?.value;
+                const section = document.getElementById("sectionSelect")?.value;
+
+                if (!classCode || !section) {
+                    alert("يرجى اختيار الصف والفصل أولاً!");
+                    return;
+                }
+
+                console.log(`جاري تحميل الطلاب لصف ${classCode} وفصل ${section}`);
+                
+                // إظهار مؤشر التحميل
+                showLoading();
+                
+                // تحميل ملف JSON للطلاب
+                const response = await fetch('data/students_data.json');
+                if (!response.ok) {
+                    throw new Error(`فشل في تحميل بيانات الطلاب: ${response.status} - ${response.statusText}`);
+                }
+                
+                const studentsData = await response.json();
+                console.log("بيانات الطلاب الكاملة:", studentsData);
+                
+                // تصفية الطلاب حسب الصف والفصل (كما هي في الملف)
+                const filteredStudents = studentsData.students.filter(student => 
+                    student.class_code === classCode && student.section === parseInt(section)
+                );
+                
+                console.log(`عدد الطلاب المكتشفين: ${filteredStudents.length}`, filteredStudents);
+                
+                if (filteredStudents.length === 0) {
+                    showError(`لا توجد طلاب في الصف ${classCode} الفصل ${section}`);
+                    hideLoading();
+                    return;
+                }
+
+                renderStudentsTable(filteredStudents);
+                setupScrollHighlight();
+                hideLoading();
+            } catch (error) {
+                console.error("خطأ في تحميل الطلاب:", error);
+                showError(`حدث خطأ في تحميل بيانات الطلاب: ${error.message}`);
+                hideLoading();
+            }
+        }
+
+        // إظهار مؤشر التحميل
+        function showLoading() {
+            const loadingElement = document.getElementById("loadingIndicator");
+            const errorElement = document.getElementById("errorMessage");
+            const tableElement = document.getElementById("studentsTable");
+            
+            if (loadingElement) {
+                loadingElement.classList.remove("d-none");
+            }
+            
+            if (errorElement) {
+                errorElement.classList.add("d-none");
+            }
+            
+            if (tableElement) {
+                tableElement.style.display = "none";
+            }
+        }
+
+        // إخفاء مؤشر التحميل
+        function hideLoading() {
+            const loadingElement = document.getElementById("loadingIndicator");
+            const tableElement = document.getElementById("studentsTable");
+            
+            if (loadingElement) {
+                loadingElement.classList.add("d-none");
+            }
+            
+            if (tableElement) {
+                tableElement.style.display = "table";
+            }
+        }
+
+        function renderStudentsTable(students) {
+            const tbody = document.getElementById("studentsTableBody");
+            if (!tbody) return;
+
+            tbody.innerHTML = "";
+
+            if (students.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 5;
+                cell.className = "text-center py-4";
+                cell.innerText = "لا توجد طلاب في هذا الصف والفصل";
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                return;
+            }
+
+            students.forEach((student, index) => {
+                const row = document.createElement("tr");
+                row.className = "student-row";
+                row.dataset.studentId = student.student_id;
+
+                // الرقم التتابعي
+                const numberCell = document.createElement("td");
+                numberCell.className = "text-center";
+                numberCell.innerText = index + 1;
+                row.appendChild(numberCell);
+
+                // اسم الطالب
+                const nameCell = document.createElement("td");
+                nameCell.className = "text-center";
+                nameCell.innerText = student.name;
+                row.appendChild(nameCell);
+
+                // الملاحظات الإيجابية (قائمة منسدلة مصغرة)
+                const posCell = document.createElement("td");
+                posCell.className = "text-center";
+                
+                // قائمة الملاحظات الإيجابية
+                const positiveNotes = ["مشاركة فعالة", "سلوك ممتاز", "أداء متميز", "تعاون مع الزملاء", "احترام المعلم", "أخرى"];
+                
+                // إنشاء حاوية القائمة المنسدلة
+                const posDropdownContainer = document.createElement("div");
+                posDropdownContainer.className = "dropdown-container";
+                
+                // إنشاء زر القائمة المنسدلة
+                const posDropdownBtn = document.createElement("div");
+                posDropdownBtn.className = "dropdown-btn";
+                posDropdownBtn.textContent = "0 ملاحظة";
+                posDropdownBtn.dataset.studentId = student.student_id;
+                posDropdownBtn.dataset.type = "positive";
+                
+                // إنشاء محتوى القائمة المنسدلة
+                const posDropdownContent = document.createElement("div");
+                posDropdownContent.className = "dropdown-content";
+                
+                // إضافة عنوان "اختر الملاحظة" كخيار أول
+                const posHeader = document.createElement("div");
+                posHeader.className = "dropdown-header";
+                posHeader.textContent = "اختر الملاحظة";
+                posDropdownContent.appendChild(posHeader);
+                
+                // إضافة خيارات القائمة
+                positiveNotes.forEach(opt => {
+                    const item = document.createElement("div");
+                    item.className = "dropdown-item";
+                    item.textContent = opt;
+                    item.dataset.value = opt;
+                    item.dataset.studentId = student.student_id;
+                    item.dataset.type = "positive";
+                    posDropdownContent.appendChild(item);
+                });
+                
+                posDropdownContainer.appendChild(posDropdownBtn);
+                posDropdownContainer.appendChild(posDropdownContent);
+                
+                // إنشاء منطقة لعرض الملاحظات المختارة
+                const posSelectedNotes = document.createElement("div");
+                posSelectedNotes.className = "selected-notes";
+                posSelectedNotes.dataset.studentId = student.student_id;
+                posSelectedNotes.dataset.type = "positive";
+                
+                posCell.appendChild(posDropdownContainer);
+                posCell.appendChild(posSelectedNotes);
+                row.appendChild(posCell);
+
+                // الملاحظات السلبية (قائمة منسدلة مصغرة)
+                const negCell = document.createElement("td");
+                negCell.className = "text-center";
+                
+                // قائمة الملاحظات السلبية
+                const negativeNotes = ["لم يحضر كراس", "لم يحضر ألوان", "لم يحضر كراس وألوان", "غائب", "كثير الكلام", "كثير الحركة", "النوم داخل الحصة", "كثير الاستئذان", "مشاكل مع الزملاء", "عدم احترام المعلم", "أخرى"];
+                
+                // إنشاء حاوية القائمة المنسدلة
+                const negDropdownContainer = document.createElement("div");
+                negDropdownContainer.className = "dropdown-container";
+                
+                // إنشاء زر القائمة المنسدلة
+                const negDropdownBtn = document.createElement("div");
+                negDropdownBtn.className = "dropdown-btn";
+                negDropdownBtn.textContent = "0 ملاحظة";
+                negDropdownBtn.dataset.studentId = student.student_id;
+                negDropdownBtn.dataset.type = "negative";
+                
+                // إنشاء محتوى القائمة المنسدلة
+                const negDropdownContent = document.createElement("div");
+                negDropdownContent.className = "dropdown-content";
+                
+                // إضافة عنوان "اختر الملاحظة" كخيار أول
+                const negHeader = document.createElement("div");
+                negHeader.className = "dropdown-header";
+                negHeader.textContent = "اختر الملاحظة";
+                negDropdownContent.appendChild(negHeader);
+                
+                // إضافة خيارات القائمة
+                negativeNotes.forEach(opt => {
+                    const item = document.createElement("div");
+                    item.className = "dropdown-item";
+                    item.textContent = opt;
+                    item.dataset.value = opt;
+                    item.dataset.studentId = student.student_id;
+                    item.dataset.type = "negative";
+                    negDropdownContent.appendChild(item);
+                });
+                
+                negDropdownContainer.appendChild(negDropdownBtn);
+                negDropdownContainer.appendChild(negDropdownContent);
+                
+                // إنشاء منطقة لعرض الملاحظات المختارة
+                const negSelectedNotes = document.createElement("div");
+                negSelectedNotes.className = "selected-notes";
+                negSelectedNotes.dataset.studentId = student.student_id;
+                negSelectedNotes.dataset.type = "negative";
+                
+                negCell.appendChild(negDropdownContainer);
+                negCell.appendChild(negSelectedNotes);
+                row.appendChild(negCell);
+
+                // ملاحظات أخرى
+                const otherCell = document.createElement("td");
+                otherCell.className = "text-center";
+                const otherInput = document.createElement("input");
+                otherInput.type = "text";
+                otherInput.className = "form-control form-control-sm";
+                otherInput.placeholder = "ملاحظات إضافية...";
+                otherInput.dataset.studentId = student.student_id;
+                otherCell.appendChild(otherInput);
+                row.appendChild(otherCell);
+
+                tbody.appendChild(row);
+            });
+            
+            // إضافة معالجات الأحداث للقوائم المنسدلة
+            setupDropdowns();
+        }
+
+        function setupDropdowns() {
+            // معالجات الأحداث للقائمة المنسدلة
+            document.querySelectorAll('.dropdown-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const dropdownContent = this.nextElementSibling;
+                    dropdownContent.classList.toggle('show');
+                    
+                    // إخفاء جميع القوائم الأخرى
+                    document.querySelectorAll('.dropdown-content').forEach(content => {
+                        if (content !== dropdownContent) {
+                            content.classList.remove('show');
+                        }
+                    });
+                });
+            });
+            
+            // معالجة النقر على العناصر
+            document.querySelectorAll('.dropdown-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const studentId = this.dataset.studentId;
+                    const type = this.dataset.type;
+                    const value = this.dataset.value;
+                    
+                    // تبديل حالة العنصر
+                    this.classList.toggle('selected');
+                    
+                    // تحديث العرض
+                    updateDropdownDisplay(studentId, type);
+                });
+            });
+            
+            // إخفاء القوائم عند النقر خارجها
+            window.addEventListener('click', function(event) {
+                if (!event.target.matches('.dropdown-btn, .dropdown-btn *')) {
+                    document.querySelectorAll('.dropdown-content').forEach(content => {
+                        content.classList.remove('show');
+                    });
+                }
+            });
+        }
+        
+        function updateDropdownDisplay(studentId, type) {
+            const selectedItems = document.querySelectorAll(`.dropdown-item[data-student-id="${studentId}"][data-type="${type}"].selected`);
+            const dropdownBtn = document.querySelector(`.dropdown-btn[data-student-id="${studentId}"][data-type="${type}"]`);
+            const selectedNotesContainer = document.querySelector(`.selected-notes[data-student-id="${studentId}"][data-type="${type}"]`);
+            
+            // تحديث نص الزر
+            dropdownBtn.textContent = `${selectedItems.length} ملاحظة${selectedItems.length !== 1 ? 'ات' : ''}`;
+            
+            // تحديث منطقة الملاحظات المختارة
+            selectedNotesContainer.innerHTML = '';
+            
+            selectedItems.forEach(item => {
+                const noteTag = document.createElement('span');
+                noteTag.className = `note-tag ${type === 'positive' ? 'note-positive' : 'note-negative'}`;
+                noteTag.dataset.value = item.dataset.value;
+                
+                // إضافة أيقونة إزالة إذا كانت الملاحظة قابلة للإزالة
+                const removeIcon = document.createElement('span');
+                removeIcon.className = 'remove-tag';
+                removeIcon.innerHTML = '&times;';
+                removeIcon.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    // إزالة العنصر من القائمة
+                    item.classList.remove('selected');
+                    // تحديث العرض
+                    updateDropdownDisplay(studentId, type);
+                });
+                
+                noteTag.appendChild(removeIcon);
+                noteTag.appendChild(document.createTextNode(item.dataset.value));
+                selectedNotesContainer.appendChild(noteTag);
+            });
+        }
+
+        function saveAllNotes() {
+            const classCode = document.getElementById("classSelect")?.value;
+            const section = document.getElementById("sectionSelect")?.value;
+            const lesson = document.getElementById("lessonSelect")?.value;
+            const period = document.getElementById("periodSelect")?.value;
+            const date = document.getElementById("dateSelect")?.value;
+
+            if (!classCode || !section || !lesson || !period || !date) {
+                alert("يرجى تعبئة جميع حقول التصفية أولاً!");
+                return;
+            }
+
+            const notes = [];
+            const otherInputs = document.querySelectorAll('input[type="text"][data-student-id]');
+
+            // جمع الملاحظات الإيجابية
+            document.querySelectorAll('.dropdown-item.selected').forEach(item => {
+                const studentId = item.dataset.studentId;
+                const type = item.dataset.type;
+                const note = item.dataset.value;
+                
+                notes.push({
+                    student_id: studentId,
+                    date: date,
+                    lesson: lesson,
+                    period: period,
+                    type: type === 'positive' ? 'positive' : 'negative',
+                    note: note
+                });
+            });
+
+            // جمع الملاحظات الأخرى
+            otherInputs.forEach(input => {
+                if (input.value.trim()) {
+                    notes.push({
+                        student_id: input.dataset.studentId,
+                        date: date,
+                        lesson: lesson,
+                        period: period,
+                        type: "other",
+                        note: input.value.trim()
+                    });
+                }
+            });
+
+            if (notes.length === 0) {
+                alert("لم يتم إدخال أي ملاحظات!");
+                return;
+            }
+
+            // حفظ البيانات في localStorage
+            const existingNotes = JSON.parse(localStorage.getItem('followup_notes') || '[]');
+            existingNotes.push(...notes);
+            localStorage.setItem('followup_notes', JSON.stringify(existingNotes));
+
+            alert("تم الحفظ بنجاح في المتصفح!");
+            window.location.href = 'followup_list.html';
+        }
+        
+        function setupScrollHighlight() {
+            const tableContainer = document.getElementById('studentsTableContainer');
+            const rows = document.querySelectorAll('.student-row');
+            
+            if (rows.length === 0) return;
+            
+            function updateActiveRow() {
+                const containerRect = tableContainer.getBoundingClientRect();
+                const containerCenter = containerRect.top + containerRect.height / 2;
+                
+                let activeRow = null;
+                let minDistance = Infinity;
+                
+                rows.forEach(row => {
+                    const rowRect = row.getBoundingClientRect();
+                    const rowCenter = rowRect.top + rowRect.height / 2;
+                    const distance = Math.abs(containerCenter - rowCenter);
+                    
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        activeRow = row;
+                    }
+                });
+                
+                // إزالة الفئة النشطة من جميع الصفوف
+                rows.forEach(row => {
+                    row.classList.remove('active');
+                });
+                
+                // إضافة الفئة النشطة للصف المحدد
+                if (activeRow) {
+                    activeRow.classList.add('active');
+                }
+            }
+            
+            // استدعاء الدالة عند التمرير
+            tableContainer.addEventListener('scroll', updateActiveRow);
+            
+            // استدعاء الدالة في البداية
+            updateActiveRow();
+            
+            // إعادة استدعاء الدالة عند تغيير حجم النافذة
+            window.addEventListener('resize', updateActiveRow);
+        }
+
+        // عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحديث القوائم عند تحميل الصفحة
+            updateClassSelect();
+            
+            // تعيين التاريخ الحالي
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById("dateSelect").value = today;
+            
+            // إضافة معالج أخطاء عام
+            window.onerror = function(message, source, lineno, colno, error) {
+                console.error("خطأ عام في الصفحة:", {message, source, lineno, colno, error});
+                showError(`حدث خطأ عام في الصفحة: ${message}`);
+                return true; // منع ظهور رسالة الخطأ الافتراضية
+            };
+        });
+    </script>
+</body>
+</html>

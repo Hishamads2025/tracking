@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق متابعة الطلاب</title>
+    <!-- Bootstrap 5 CSS من CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        .container {
+            padding-top: 80px;
+        }
+        .icon-box {
+            padding: 40px 20px;
+            margin: 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .icon-box:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            background: rgba(255, 255, 255, 1);
+        }
+        .icon-box i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #4a5568;
+        }
+        .icon-box h4 {
+            font-weight: 600;
+            color: #2d3748;
+            margin: 0;
+        }
+        .welcome-section {
+            text-align: center;
+            margin-bottom: 50px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .welcome-section h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .welcome-section p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        /* أيقونة الإعدادات الصغيرة */
+        .settings-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            font-size: 1.2rem;
+            color: #6c757d;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .settings-btn:hover {
+            color: #0d6efd;
+            background: rgba(255, 255, 255, 1);
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body>
+    <!-- أيقونة الإعدادات الصغيرة -->
+    <a href="settings.html" class="settings-btn" title="الإعدادات">⚙️</a>
+
+    <div class="container">
+        <div class="welcome-section">
+            <h1>مرحباً بك في تطبيق متابعة الطلاب</h1>
+            <p>اختر القسم الذي ترغب في العمل عليه</p>
+        </div>
+
+        <div class="row justify-content-center">
+            <!-- متابعة الطلاب -->
+            <div class="col-10 col-sm-5 col-md-3">
+                <div class="icon-box" onclick="location.href='followup_list.html'">
+                    <i class="bi bi-people"></i>
+                    <h4>متابعة الطلاب</h4>
+                </div>
+            </div>
+
+            <!-- متابعة الواجبات -->
+            <div class="col-10 col-sm-5 col-md-3">
+                <div class="icon-box" onclick="location.href='homework_list.html'">
+                    <i class="bi bi-journal-text"></i>
+                    <h4>متابعة الواجبات</h4>
+                </div>
+            </div>
+
+            <!-- التقارير -->
+            <div class="col-10 col-sm-5 col-md-3">
+                <div class="icon-box" onclick="location.href='reports.html'">
+                    <i class="bi bi-bar-chart"></i>
+                    <h4>التقارير</h4>
+                </div>
+            </div>
+
+            <!-- ملف الإنجاز -->
+            <div class="col-10 col-sm-5 col-md-3">
+                <div class="icon-box" onclick="location.href='portfolio_list.html'">
+                    <i class="bi bi-folder"></i>
+                    <h4>ملف الإنجاز</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JavaScript من CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
